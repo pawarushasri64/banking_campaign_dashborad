@@ -10,6 +10,7 @@ import joblib
 import sqlite3
 import json
 import io
+import gc
 
 app = FastAPI(title="Campaign Manager ML + SQL API")
 
@@ -20,11 +21,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 1. SQLite Database Connection & Auto-Table Setup
+MAX_DISPLAY_ROWS = 2000  # Top 2,000 ranked leads returned to browser for instant UI rendering
+
+
 def get_db_connection():
     conn = sqlite3.connect("bank_campaign.db", check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
+
 
 def init_db():
     conn = get_db_connection()
@@ -62,9 +66,10 @@ def init_db():
     cursor.close()
     conn.close()
 
+
 init_db()
 
-# 2. Load Trained Random Forest Model
+# Load Trained Random Forest Model
 artifacts = joblib.load("model_artifacts.pkl")
 model = artifacts["model"]
 scaler = artifacts["scaler"]
@@ -111,12 +116,12 @@ def assign_priority(prob_percent):
         return "Low Priority"
 
 
-def assign_segment(row, prob):
+def assign_segment(poutcome, prob, balance):
     if prob < 0.40:
         return "Low-Probability Customers"
-    elif row["poutcome"] == "success":
+    elif poutcome == "success":
         return "Previous Campaign Responders"
-    elif prob >= 0.65 and row["balance"] >= 3000:
+    elif prob >= 0.65 and balance >= 3000:
         return "High-Value Potential"
     else:
         return "New Prospective Customers"
@@ -127,32 +132,66 @@ async def score_csv(file: UploadFile = File(...)):
     contents = await file.read()
     sep = ";" if b";" in contents[:500] else ","
     df = pd.read_csv(io.BytesIO(contents), sep=sep)
+    del contents
+    gc.collect()
 
-    df_clean = df.copy()
     for col in selected_features:
-        if col not in df_clean.columns:
+        if col not in df.columns:
             return {"error": f"Missing required column: {col}"}
 
-    df_clean = df_clean[selected_features].dropna().reset_index(drop=True)
-    df_clean["customer_id"] = [f"CUST-{1001 + i}" for i in range(len(df_clean))]
+    df_clean = df[selected_features].dropna().reset_index(drop=True)
+    del df
+    gc.collect()
 
-    X_input = pd.get_dummies(df_clean[selected_features]).reindex(columns=encoded_columns, fill_value=0)
-    X_input[numeric_features] = scaler.transform(X_input[numeric_features])
+    total_count = len(df_clean)
+    df_clean["customer_id"] = [f"CUST-{1001 + i}" for i in range(total_count)]
 
-    probs = model.predict_proba(X_input)[:, 1]
-    df_clean["probability"] = np.round(probs * 100, 2)
+    # Memory-safe batch prediction (5,000 rows per batch)
+    batch_size = 5000
+    all_probs = np.empty(total_count, dtype=np.float32)
+
+    for start in range(0, total_count, batch_size):
+        end = min(start + batch_size, total_count)
+        chunk = df_clean.iloc[start:end][selected_features]
+        X_chunk = pd.get_dummies(chunk).reindex(columns=encoded_columns, fill_value=0)
+        X_chunk[numeric_features] = scaler.transform(X_chunk[numeric_features])
+        all_probs[start:end] = model.predict_proba(X_chunk)[:, 1]
+        del X_chunk
+        gc.collect()
+
+    df_clean["probability"] = np.round(all_probs * 100, 2)
     df_clean = df_clean.sort_values(by="probability", ascending=False).reset_index(drop=True)
 
+    # Vectorized priority & segment assignment
+    probs_arr = df_clean["probability"].values
+    df_clean["priority"] = np.where(
+        probs_arr >= 65.0, "High Priority",
+        np.where(probs_arr >= 40.0, "Medium Priority", "Low Priority")
+    )
+
+    df_clean["segment"] = [
+        assign_segment(pout, p / 100.0, bal)
+        for pout, p, bal in zip(df_clean["poutcome"], probs_arr, df_clean["balance"])
+    ]
+
+    # Save ALL rows to SQLite in memory-safe chunks
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM campaign_leads")
+
+    insert_query = """
+        INSERT INTO campaign_leads
+        (customer_id, age, job, balance, housing, poutcome, probability, priority, segment, explainability_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """
+
+    top_df = df_clean.iloc[:MAX_DISPLAY_ROWS]
     records = []
-    db_rows = []
+    top_explain_map = {}
 
-    for idx, row in df_clean.iterrows():
-        prob_percent = float(row["probability"])
-        prob_decimal = prob_percent / 100.0
-        prio = assign_priority(prob_percent)
-        seg = assign_segment(row, prob_decimal)
+    for idx, row in top_df.iterrows():
         exp_list = generate_explainability(row)
-
+        top_explain_map[row["customer_id"]] = json.dumps(exp_list)
         records.append({
             "rank": idx + 1,
             "customer_id": row["customer_id"],
@@ -161,32 +200,35 @@ async def score_csv(file: UploadFile = File(...)):
             "balance": float(row["balance"]),
             "housing": str(row["housing"]),
             "poutcome": str(row["poutcome"]),
-            "probability": prob_percent,
-            "priority": prio,
-            "segment": seg,
+            "probability": float(row["probability"]),
+            "priority": str(row["priority"]),
+            "segment": str(row["segment"]),
             "explainability": exp_list
         })
 
-        db_rows.append((
-            row["customer_id"], int(row["age"]), str(row["job"]), float(row["balance"]),
-            str(row["housing"]), str(row["poutcome"]), prob_percent, prio, seg, json.dumps(exp_list)
-        ))
+    for start in range(0, total_count, batch_size):
+        end = min(start + batch_size, total_count)
+        sub = df_clean.iloc[start:end]
+        db_chunk = [
+            (
+                cid, int(age), str(job), float(bal), str(hou), str(pout),
+                float(prob), str(prio), str(seg), top_explain_map.get(cid, "[]")
+            )
+            for cid, age, job, bal, hou, pout, prob, prio, seg in zip(
+                sub["customer_id"], sub["age"], sub["job"], sub["balance"],
+                sub["housing"], sub["poutcome"], sub["probability"], sub["priority"], sub["segment"]
+            )
+        ]
+        cursor.executemany(insert_query, db_chunk)
 
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("DELETE FROM campaign_leads")
-    insert_query = """
-        INSERT INTO campaign_leads
-        (customer_id, age, job, balance, housing, poutcome, probability, priority, segment, explainability_json)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """
-    cursor.executemany(insert_query, db_rows)
     conn.commit()
     cursor.close()
     conn.close()
+    del df_clean
+    gc.collect()
 
     return {
-        "total_customers": len(records),
+        "total_customers": total_count,
         "saved_to_db": True,
         "customers": records
     }
@@ -196,7 +238,10 @@ async def score_csv(file: UploadFile = File(...)):
 def get_leads_from_db():
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM campaign_leads ORDER BY probability DESC")
+    cursor.execute("SELECT COUNT(*) FROM campaign_leads")
+    total_count = cursor.fetchone()[0]
+
+    cursor.execute(f"SELECT * FROM campaign_leads ORDER BY probability DESC LIMIT {MAX_DISPLAY_ROWS}")
     rows = cursor.fetchall()
     cursor.close()
     conn.close()
@@ -218,7 +263,7 @@ def get_leads_from_db():
         })
 
     return {
-        "total_customers": len(records),
+        "total_customers": total_count,
         "customers": records
     }
 
@@ -256,9 +301,10 @@ def save_selected_leads(leads: List[LeadItem]):
     return {"saved": len(rows)}
 
 
-# 3. Serve Frontend Dashboard directly on Render
+# Serve Frontend Dashboard directly on Render
 @app.get("/")
 def serve_home():
     return FileResponse("index.html")
+
 
 app.mount("/", StaticFiles(directory="."), name="static")
