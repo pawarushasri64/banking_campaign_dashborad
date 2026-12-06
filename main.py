@@ -21,7 +21,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-MAX_DISPLAY_ROWS = 2000  # Top 2,000 ranked leads returned to browser for instant UI rendering
+MAX_DISPLAY_ROWS = 50000  # Full dataset returned so all budget & segment CSV exports match 100%
 
 
 def get_db_connection():
@@ -78,42 +78,33 @@ encoded_columns = artifacts["encoded_columns"]
 selected_features = artifacts["selected_features"]
 
 
-def generate_explainability(row):
+def generate_explainability_fast(age, job, balance, housing, poutcome):
     reasons = []
-    if row["poutcome"] == "success":
+    if poutcome == "success":
         reasons.append({"factor": "Previous Successful Campaign", "impact": "+34%", "type": "positive"})
-    elif row["poutcome"] == "failure":
+    elif poutcome == "failure":
         reasons.append({"factor": "Prior Campaign Rejection", "impact": "-11%", "type": "negative"})
     else:
         reasons.append({"factor": "New / Untapped Lead (No Prior Contact)", "impact": "+4%", "type": "neutral"})
 
-    if row["balance"] >= 10000:
-        reasons.append({"factor": f"High Account Balance (${row['balance']:,.0f})", "impact": "+22%", "type": "positive"})
-    elif row["balance"] >= 2500:
-        reasons.append({"factor": f"Healthy Liquidity (${row['balance']:,.0f})", "impact": "+10%", "type": "positive"})
+    if balance >= 10000:
+        reasons.append({"factor": f"High Account Balance (${balance:,.0f})", "impact": "+22%", "type": "positive"})
+    elif balance >= 2500:
+        reasons.append({"factor": f"Healthy Liquidity (${balance:,.0f})", "impact": "+10%", "type": "positive"})
     else:
-        reasons.append({"factor": f"Low Account Balance (${row['balance']:,.0f})", "impact": "-9%", "type": "negative"})
+        reasons.append({"factor": f"Low Account Balance (${balance:,.0f})", "impact": "-9%", "type": "negative"})
 
-    if row["housing"] == "no":
+    if housing == "no":
         reasons.append({"factor": "Debt-Free (No Housing Loan)", "impact": "+14%", "type": "positive"})
     else:
         reasons.append({"factor": "Active Housing Loan Liability", "impact": "-8%", "type": "negative"})
 
-    if row["job"] in ["retired", "student", "management"]:
-        reasons.append({"factor": f"High-Propensity Segment ({row['job'].title()})", "impact": "+12%", "type": "positive"})
-    if row["age"] >= 55 or row["age"] <= 26:
-        reasons.append({"factor": f"Prime Term-Deposit Age Bracket ({row['age']} yrs)", "impact": "+9%", "type": "positive"})
+    if job in ("retired", "student", "management"):
+        reasons.append({"factor": f"High-Propensity Segment ({job.title()})", "impact": "+12%", "type": "positive"})
+    if age >= 55 or age <= 26:
+        reasons.append({"factor": f"Prime Term-Deposit Age Bracket ({age} yrs)", "impact": "+9%", "type": "positive"})
 
     return reasons
-
-
-def assign_priority(prob_percent):
-    if prob_percent >= 65.0:
-        return "High Priority"
-    elif prob_percent >= 40.0:
-        return "Medium Priority"
-    else:
-        return "Low Priority"
 
 
 def assign_segment(poutcome, prob, balance):
@@ -162,7 +153,6 @@ async def score_csv(file: UploadFile = File(...)):
     df_clean["probability"] = np.round(all_probs * 100, 2)
     df_clean = df_clean.sort_values(by="probability", ascending=False).reset_index(drop=True)
 
-    # Vectorized priority & segment assignment
     probs_arr = df_clean["probability"].values
     df_clean["priority"] = np.where(
         probs_arr >= 65.0, "High Priority",
@@ -174,7 +164,7 @@ async def score_csv(file: UploadFile = File(...)):
         for pout, p, bal in zip(df_clean["poutcome"], probs_arr, df_clean["balance"])
     ]
 
-    # Save ALL rows to SQLite in memory-safe chunks
+    # Build records & save ALL rows to SQLite in memory-safe chunks
     conn = get_db_connection()
     cursor = conn.cursor()
     cursor.execute("DELETE FROM campaign_leads")
@@ -187,37 +177,39 @@ async def score_csv(file: UploadFile = File(...)):
 
     top_df = df_clean.iloc[:MAX_DISPLAY_ROWS]
     records = []
-    top_explain_map = {}
 
-    for idx, row in top_df.iterrows():
-        exp_list = generate_explainability(row)
-        top_explain_map[row["customer_id"]] = json.dumps(exp_list)
+    for idx, (cid, age, job, bal, hou, pout, prob, prio, seg) in enumerate(zip(
+        top_df["customer_id"], top_df["age"], top_df["job"], top_df["balance"],
+        top_df["housing"], top_df["poutcome"], top_df["probability"], top_df["priority"], top_df["segment"]
+    )):
+        age_i = int(age)
+        job_s = str(job)
+        bal_f = float(bal)
+        hou_s = str(hou)
+        pout_s = str(pout)
+        exp_list = generate_explainability_fast(age_i, job_s, bal_f, hou_s, pout_s)
         records.append({
             "rank": idx + 1,
-            "customer_id": row["customer_id"],
-            "age": int(row["age"]),
-            "job": str(row["job"]),
-            "balance": float(row["balance"]),
-            "housing": str(row["housing"]),
-            "poutcome": str(row["poutcome"]),
-            "probability": float(row["probability"]),
-            "priority": str(row["priority"]),
-            "segment": str(row["segment"]),
+            "customer_id": cid,
+            "age": age_i,
+            "job": job_s,
+            "balance": bal_f,
+            "housing": hou_s,
+            "poutcome": pout_s,
+            "probability": float(prob),
+            "priority": str(prio),
+            "segment": str(seg),
             "explainability": exp_list
         })
 
-    for start in range(0, total_count, batch_size):
-        end = min(start + batch_size, total_count)
-        sub = df_clean.iloc[start:end]
+    for start in range(0, len(records), batch_size):
+        chunk_recs = records[start:start + batch_size]
         db_chunk = [
             (
-                cid, int(age), str(job), float(bal), str(hou), str(pout),
-                float(prob), str(prio), str(seg), top_explain_map.get(cid, "[]")
+                r["customer_id"], r["age"], r["job"], r["balance"], r["housing"], r["poutcome"],
+                r["probability"], r["priority"], r["segment"], json.dumps(r["explainability"])
             )
-            for cid, age, job, bal, hou, pout, prob, prio, seg in zip(
-                sub["customer_id"], sub["age"], sub["job"], sub["balance"],
-                sub["housing"], sub["poutcome"], sub["probability"], sub["priority"], sub["segment"]
-            )
+            for r in chunk_recs
         ]
         cursor.executemany(insert_query, db_chunk)
 
