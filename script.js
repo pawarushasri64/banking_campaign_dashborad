@@ -127,7 +127,7 @@ if (csvInput) {
 function applyCallingBudget() {
   const totalPoolDisplay = document.getElementById("totalPoolDisplay");
   const callBudgetInput = document.getElementById("callBudgetInput");
-  const fullPoolSize = totalUploadedCount || allCustomers.length;
+  const fullPoolSize = allCustomers.length;
 
   if (totalPoolDisplay) totalPoolDisplay.value = fullPoolSize;
 
@@ -136,7 +136,7 @@ function applyCallingBudget() {
   if (budget > fullPoolSize) budget = fullPoolSize;
   if (callBudgetInput) callBudgetInput.value = budget;
 
-  budgetLeads = allCustomers.slice(0, Math.min(budget, allCustomers.length));
+  budgetLeads = allCustomers.slice(0, budget);
   activeSegment = "ALL";
   currentFilteredLeads = [...budgetLeads];
 
@@ -146,29 +146,29 @@ function applyCallingBudget() {
   const kpiCutoffProb = document.getElementById("kpiCutoffProb");
   const kpiExpectedSubs = document.getElementById("kpiExpectedSubs");
 
-  if (kpiSelectedCalls) kpiSelectedCalls.textContent = budget.toLocaleString();
+  if (kpiSelectedCalls) kpiSelectedCalls.textContent = budgetLeads.length.toLocaleString();
   if (kpiCoverageText && fullPoolSize > 0) {
-    const pct = ((budget / fullPoolSize) * 100).toFixed(1);
+    const pct = ((budgetLeads.length / fullPoolSize) * 100).toFixed(1);
     kpiCoverageText.textContent = `Top ${pct}% of total pool`;
   }
 
   if (budgetLeads.length > 0) {
     const avgProb = budgetLeads.reduce((sum, c) => sum + getProb(c), 0) / budgetLeads.length;
     const cutoffProb = getProb(budgetLeads[budgetLeads.length - 1]);
-    const expectedConversions = Math.round(budget * (avgProb / 100));
+    const expectedConversions = Math.round(budgetLeads.reduce((sum, c) => sum + getProb(c) / 100, 0));
 
     if (kpiAvgProb) kpiAvgProb.textContent = `${avgProb.toFixed(1)}%`;
     if (kpiCutoffProb) kpiCutoffProb.textContent = `${cutoffProb.toFixed(1)}%`;
     if (kpiExpectedSubs) kpiExpectedSubs.textContent = expectedConversions.toLocaleString();
   }
 
-  updateSegmentCounts(budget);
+  updateSegmentCounts();
   highlightActiveSegmentCard("ALL");
   renderLeadTable(currentFilteredLeads, "All Selected Budget Leads");
   if (currentFilteredLeads.length > 0) {
     renderExplainability(currentFilteredLeads[0]);
   }
-  renderStrategyComparison(budget);
+  renderStrategyComparison(budgetLeads.length);
 }
 
 const applyBudgetBtn = document.getElementById("applyBudgetBtn");
@@ -176,10 +176,10 @@ if (applyBudgetBtn) {
   applyBudgetBtn.addEventListener("click", applyCallingBudget);
 }
 
-// 3. Dynamic Strategic Customer Segmentation (Updates dynamically with Calling Budget)
-function updateSegmentCounts(budget) {
+// 3. Exact Strategic Customer Segmentation (Matches Download 100%)
+function updateSegmentCounts() {
   const counts = {
-    ALL: budget,
+    ALL: budgetLeads.length,
     "High-Value Potential": 0,
     "Previous Campaign Responders": 0,
     "New Prospective Customers": 0,
@@ -191,18 +191,6 @@ function updateSegmentCounts(budget) {
       counts[c.segment]++;
     }
   });
-
-  // Scale proportionally if custom budget exceeds cached 2,000 rows
-  if (budget > budgetLeads.length && budgetLeads.length > 0) {
-    const scale = budget / budgetLeads.length;
-    counts["High-Value Potential"] = Math.round(counts["High-Value Potential"] * scale);
-    counts["Previous Campaign Responders"] = Math.round(counts["Previous Campaign Responders"] * scale);
-    counts["New Prospective Customers"] = Math.round(counts["New Prospective Customers"] * scale);
-    counts["Low-Probability Customers"] = Math.max(
-      0,
-      budget - (counts["High-Value Potential"] + counts["Previous Campaign Responders"] + counts["New Prospective Customers"])
-    );
-  }
 
   const setCount = (id, val) => {
     const el = document.getElementById(id);
@@ -249,7 +237,7 @@ document.querySelectorAll(".seg-card").forEach(card => {
   });
 });
 
-// 4. Render Priority Call Queue Table
+// 4. Render Priority Call Queue Table (Top 200 in DOM for zero lag; full list in CSV export)
 function renderLeadTable(leads, label) {
   const tbody = document.getElementById("leadTableBody");
   const subtitle = document.getElementById("tableFilterLabel");
@@ -337,7 +325,7 @@ function renderExplainability(cust) {
   }
 }
 
-// 6. Export Selected Segment CSV
+// 6. Export Exact Filtered Segment List to CSV
 function exportSelectedToCSV() {
   const leadsToExport = currentFilteredLeads;
 
@@ -387,14 +375,13 @@ function renderStrategyComparison(callVolume) {
   const compCallCount = document.getElementById("compCallCount");
   if (compCallCount) compCallCount.textContent = callVolume.toLocaleString();
 
-  const fullPoolSize = totalUploadedCount || allCustomers.length;
+  const fullPoolSize = allCustomers.length;
   const baseRate = 0.117;
   const randomSubs = Math.round(callVolume * baseRate);
   const ruleSubs = Math.round(callVolume * (baseRate * 1.95));
-  const avgProb = budgetLeads.length > 0
-    ? budgetLeads.reduce((sum, c) => sum + getProb(c), 0) / budgetLeads.length
-    : 42.0;
-  const mlSubs = Math.round(callVolume * (avgProb / 100));
+  const mlSubs = budgetLeads.length > 0
+    ? Math.round(budgetLeads.reduce((sum, c) => sum + getProb(c) / 100, 0))
+    : Math.round(callVolume * (baseRate * 3.6));
 
   const randomRate = ((randomSubs / Math.max(callVolume, 1)) * 100).toFixed(1);
   const ruleRate = ((ruleSubs / Math.max(callVolume, 1)) * 100).toFixed(1);
@@ -468,7 +455,7 @@ function renderStrategyComparison(callVolume) {
   });
 }
 
-// 8. Start with Sample Pool (5,000) so uploading CSV visibly transitions to 45,211 & saves to SQL
+// 8. Start with Sample Pool (5,000) -> Transitions to 45,211 on CSV Upload
 function initDashboard() {
   const statusEl = document.getElementById("fileStatus");
   allCustomers = generateInitialDemoPool(5000);
