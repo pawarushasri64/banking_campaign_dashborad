@@ -1,0 +1,370 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bank Campaign Intelligence | Manager Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Executive Banking Header with Manager Avatar & Animated Bank FinTech Illustration -->
+    <header class="topbar animate-enter">
+      <div class="header-left">
+        <!-- Custom Campaign Manager Avatar with Live Status Pulse -->
+        <div class="manager-avatar-wrap">
+          <svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="48" fill="#0f293a"/>
+            <path d="M20 92 C20 70, 80 70, 80 92 Z" fill="#0284c7"/>
+            <polygon points="44,68 56,68 52,88 48,88" fill="#10b981"/>
+            <polygon points="42,68 50,78 58,68" fill="#e0f2fe"/>
+            <circle cx="50" cy="42" r="18" fill="#fed7aa"/>
+            <path d="M32 38 C32 20, 68 20, 68 38 C64 28, 36 28, 32 38 Z" fill="#1e293b"/>
+            <rect x="37" y="38" width="10" height="7" rx="2" fill="none" stroke="#0f293a" stroke-width="2"/>
+            <rect x="53" y="38" width="10" height="7" rx="2" fill="none" stroke="#0f293a" stroke-width="2"/>
+            <line x1="47" y1="41" x2="53" y2="41" stroke="#0f293a" stroke-width="2"/>
+            <path d="M44 50 Q50 55 56 50" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="live-status-dot" title="Campaign Manager Active"></span>
+        </div>
+
+        <div>
+          <div class="stakeholder-pill">
+            <span class="pulse-mini"></span>
+            <span>Stakeholder View: Campaign Manager • Retail Banking</span>
+          </div>
+          <h1>Campaign Manager Command Center</h1>
+          <p class="subtitle">ML-Driven Term Deposit Lead Prioritization, Budget Optimization &amp; Strategy Simulator</p>
+        </div>
+      </div>
+
+      <!-- Animated Bank Building + Term Deposit Coins + Growth Graph Graphic -->
+      <div class="header-right">
+        <div class="bank-hero-widget float-slow">
+          <svg width="135" height="68" viewBox="0 0 180 86" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Classical Bank Building Icon -->
+            <polygon points="36,12 10,28 62,28" fill="#bae6fd" stroke="#38bdf8" stroke-width="2"/>
+            <rect x="14" y="28" width="44" height="5" fill="#e0f2fe"/>
+            <rect x="18" y="33" width="6" height="28" rx="2" fill="#7dd3fc"/>
+            <rect x="29" y="33" width="6" height="28" rx="2" fill="#7dd3fc"/>
+            <rect x="40" y="33" width="6" height="28" rx="2" fill="#7dd3fc"/>
+            <rect x="51" y="33" width="6" height="28" rx="2" fill="#7dd3fc"/>
+            <rect x="12" y="61" width="48" height="6" rx="2" fill="#38bdf8"/>
+            <circle cx="36" cy="21" r="3" fill="#0f293a"/>
+
+            <!-- Term Deposit Gold/Emerald Coins Stack -->
+            <ellipse cx="86" cy="63" rx="14" ry="5" fill="#10b981"/>
+            <path d="M72 56 v7 c0 3 28 3 28 0 v-7" fill="#059669"/>
+            <ellipse cx="86" cy="56" rx="14" ry="5" fill="#34d399"/>
+            <path d="M72 49 v7 c0 3 28 3 28 0 v-7" fill="#10b981"/>
+            <ellipse cx="86" cy="49" rx="14" ry="5" fill="#6ee7b7"/>
+            <text x="82" y="52" fill="#064e3b" font-size="9" font-weight="bold">$</text>
+
+            <!-- Rising Conversion Bars & Trend Arrow -->
+            <rect x="114" y="46" width="11" height="21" rx="3" fill="#7dd3fc"/>
+            <rect x="130" y="34" width="11" height="33" rx="3" fill="#34d399"/>
+            <rect x="146" y="20" width="11" height="47" rx="3" fill="#a7f3d0"/>
+            <path d="M116 40 L135 28 L152 13" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="154,9 146,12 153,18" fill="#fde68a"/>
+          </svg>
+          <div class="widget-text">
+            <strong>+3.8x Deposit Lift</strong>
+            <span>Random Forest Engine</span>
+          </div>
+        </div>
+
+        <div class="upload-box">
+          <label for="csvFileInput" class="btn-upload shine-btn">
+            📂 Upload Bulk Customer CSV
+          </label>
+          <input type="file" id="csvFileInput" accept=".csv" hidden />
+          <span id="fileStatus" class="file-status">Loaded: Sample Campaign Pool (5,000 Leads)</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Feature 1: Optimal Calling Budget Calculator -->
+    <section class="card budget-section animate-enter" style="animation-delay: 0.08s;">
+      <div class="section-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div class="icon-badge-blue">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ecfdf5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+          </div>
+          <div>
+            <h2>1. Optimal Calling Budget &amp; Capacity Calculator</h2>
+            <p>Enter your available telecalling call capacity to auto-select top-ranked probability leads.</p>
+          </div>
+        </div>
+        <span class="badge badge-primary">Auto-Prioritized by Random Forest</span>
+      </div>
+
+      <div class="budget-grid">
+        <div class="budget-controls">
+          <div class="input-group">
+            <label for="totalPoolDisplay">Total Uploaded Customers</label>
+            <input type="number" id="totalPoolDisplay" value="5000" readonly />
+          </div>
+          <div class="input-group">
+            <label for="callBudgetInput">Available Calling Budget (Max Calls)</label>
+            <input type="number" id="callBudgetInput" value="1000" min="1" max="50000" />
+          </div>
+          <button id="applyBudgetBtn" class="btn-primary shine-btn">Select Top Leads</button>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="kpi-box hover-lift">
+            <span class="kpi-label">Selected Priority Queue</span>
+            <strong id="kpiSelectedCalls">1,000</strong>
+            <small id="kpiCoverageText">Top 20.0% of total pool</small>
+          </div>
+          <div class="kpi-box hover-lift">
+            <span class="kpi-label">Avg. Conversion Probability</span>
+            <strong id="kpiAvgProb">74.8%</strong>
+            <small>Cutoff Score: <span id="kpiCutoffProb">61.2%</span></small>
+          </div>
+          <div class="kpi-box highlight-green hover-lift">
+            <span class="kpi-label">Expected Subscriptions</span>
+            <strong id="kpiExpectedSubs">748</strong>
+            <small>Est. Revenue Lift: 3.8x vs Random</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Banking Term Deposit & Telecalling Workflow Visual Strip -->
+      <div class="banking-visual-strip">
+        <div class="visual-step">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="10" fill="#bae6fd"/>
+            <path d="M18 8L9 13H27L18 8Z" fill="#0369a1"/>
+            <rect x="11" y="15" width="3" height="9" fill="#0284c7"/>
+            <rect x="16.5" y="15" width="3" height="9" fill="#0284c7"/>
+            <rect x="22" y="15" width="3" height="9" fill="#0284c7"/>
+            <rect x="9" y="25" width="18" height="3" rx="1" fill="#0f293a"/>
+          </svg>
+          <div>
+            <strong>1. Customer Pool Ingestion</strong>
+            <span>45,211 Retail Bank Profiles Scored</span>
+          </div>
+        </div>
+        <div class="step-arrow">➔</div>
+        <div class="visual-step">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="10" fill="#fde68a"/>
+            <circle cx="18" cy="18" r="8" stroke="#b45309" stroke-width="2.5"/>
+            <path d="M18 13V18L21 20" stroke="#b45309" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <strong>2. Telecalling Capacity Filter</strong>
+            <span>Focus Agents Only on High-Propensity Leads</span>
+          </div>
+        </div>
+        <div class="step-arrow">➔</div>
+        <div class="visual-step">
+          <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="10" fill="#bbf7d0"/>
+            <path d="M10 22L16 16L20 20L27 12" stroke="#047857" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="27" cy="12" r="2.5" fill="#059669"/>
+          </svg>
+          <div>
+            <strong>3. Term Deposit Conversion</strong>
+            <span>Maximized Fixed-Deposit Subscription ROI</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature 2 & 3: Customer Segmentation + Explainability ("Why This Customer?") -->
+    <div class="two-col-grid animate-enter" style="animation-delay: 0.16s;">
+      <!-- Feature 2: Customer Segmentation -->
+      <section class="card">
+        <div class="section-header">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="icon-badge-navy">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e0f2fe" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
+            <div>
+              <h2>2. Strategic Customer Segmentation</h2>
+              <p>Click any segment to filter the priority call queue &amp; view tailored scripts.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="segment-cards" id="segmentCardsContainer">
+          <div class="seg-card active" data-segment="ALL">
+            <div class="seg-top">
+              <span class="seg-title">📋 All Selected Budget Leads</span>
+              <span class="seg-count" id="segCountAll">1,000</span>
+            </div>
+            <p class="seg-strategy">Complete optimal call list ranked by ML probability.</p>
+          </div>
+
+          <div class="seg-card" data-segment="High-Value Potential">
+            <div class="seg-top">
+              <span class="seg-title">💎 High-Value Potential</span>
+              <span class="seg-count" id="segCountHighValue">420</span>
+            </div>
+            <p class="seg-strategy"><strong>Strategy:</strong> Pitch premium high-yield term deposits with relationship manager follow-up.</p>
+          </div>
+
+          <div class="seg-card" data-segment="Previous Campaign Responders">
+            <div class="seg-top">
+              <span class="seg-title">🔁 Previous Responders</span>
+              <span class="seg-count" id="segCountPrev">265</span>
+            </div>
+            <p class="seg-strategy"><strong>Strategy:</strong> Fast-track loyalty renewal offer; emphasize prior positive experience.</p>
+          </div>
+
+          <div class="seg-card" data-segment="New Prospective Customers">
+            <div class="seg-top">
+              <span class="seg-title">🌱 New Prospective Leads</span>
+              <span class="seg-count" id="segCountNew">215</span>
+            </div>
+            <p class="seg-strategy"><strong>Strategy:</strong> Educational pitch highlighting low minimum deposit &amp; flexible tenure.</p>
+          </div>
+
+          <div class="seg-card" data-segment="Low-Probability Customers">
+            <div class="seg-top">
+              <span class="seg-title">⏸️ Low-Probability Leads</span>
+              <span class="seg-count" id="segCountLow">100</span>
+            </div>
+            <p class="seg-strategy"><strong>Strategy:</strong> Exclude from voice calls; shift to low-cost automated SMS/Email nurture.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Feature 3: Customer Explainability -->
+      <section class="card">
+        <div class="section-header">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="icon-badge-green">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ecfdf5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+            </div>
+            <div>
+              <h2>3. Customer Explainability ("Why This Customer?")</h2>
+              <p>Select any customer from the table below to inspect key probability drivers.</p>
+            </div>
+          </div>
+          <span class="badge badge-info" id="explainCustBadge">CUST-1001</span>
+        </div>
+
+        <div class="explain-hero">
+          <div class="prob-ring pulse-ring">
+            <span id="explainProbValue">91.4%</span>
+            <small>Subscription Prob.</small>
+          </div>
+          <div class="cust-meta" id="explainCustMeta">
+            <p><strong>Profile:</strong> 58 yrs • Retired • Balance: $24,500</p>
+            <p><strong>Housing Loan:</strong> No • <strong>Prior Campaign:</strong> Success</p>
+            <p><strong>Segment:</strong> <span class="tag-pill">Previous Campaign Responders</span></p>
+          </div>
+        </div>
+
+        <h3 class="sub-heading">Key Factors Influencing Model Prediction:</h3>
+        <div class="factors-list" id="explainFactorsList">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+    </div>
+
+    <!-- Priority Call Queue Table -->
+    <section class="card animate-enter" style="animation-delay: 0.24s;">
+      <div class="section-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div class="icon-badge-navy">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ccfbf1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="8" y1="6" x2="21" y2="6"/>
+              <line x1="8" y1="12" x2="21" y2="12"/>
+              <line x1="8" y1="18" x2="21" y2="18"/>
+              <line x1="3" y1="6" x2="3.01" y2="6"/>
+              <line x1="3" y1="12" x2="3.01" y2="12"/>
+              <line x1="3" y1="18" x2="3.01" y2="18"/>
+            </svg>
+          </div>
+          <div>
+            <h2>Optimal Priority Call Queue (Click Row for Explainability)</h2>
+            <p id="tableFilterLabel">Showing top leads within your calling budget</p>
+          </div>
+        </div>
+        <button id="exportSelectedBtn" class="btn-secondary shine-btn">⬇ Export Selected Call List (CSV)</button>
+      </div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Customer ID</th>
+              <th>Age</th>
+              <th>Profession</th>
+              <th>Balance</th>
+              <th>Housing</th>
+              <th>Prev. Outcome</th>
+              <th>Strategic Segment</th>
+              <th>Subscription Prob.</th>
+            </tr>
+          </thead>
+          <tbody id="leadTableBody">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Feature 4: Campaign Performance Comparison -->
+    <section class="card animate-enter" style="animation-delay: 0.32s;">
+      <div class="section-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div class="icon-badge-blue">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ecfdf5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"/>
+              <line x1="12" y1="20" x2="12" y2="4"/>
+              <line x1="6" y1="20" x2="6" y2="14"/>
+            </svg>
+          </div>
+          <div>
+            <h2>4. Campaign Strategy Performance Comparison</h2>
+            <p>Benchmarking Random Calling vs. Traditional Rule-Based Calling vs. ML-Prioritized Calling for <strong id="compCallCount">1,000</strong> calls.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="comparison-grid">
+        <div class="table-wrapper">
+          <table class="comp-table">
+            <thead>
+              <tr>
+                <th>Campaign Strategy</th>
+                <th>Selection Logic</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>Conversion Rate</th>
+                <th>Successful Subscriptions</th>
+              </tr>
+            </thead>
+            <tbody id="strategyTableBody">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+        <div class="chart-box">
+          <canvas id="strategyChart"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
