@@ -1,4 +1,5 @@
 let allCustomers = [];
+let totalUploadedCount = 0;
 let budgetLeads = [];
 let currentFilteredLeads = [];
 let activeSegment = "ALL";
@@ -108,9 +109,10 @@ if (csvInput) {
         rank: c.rank || idx + 1,
         probability: getProb(c)
       }));
+      totalUploadedCount = data.total_customers || allCustomers.length;
 
       if (statusEl) {
-        statusEl.textContent = `Loaded & Saved to MySQL: ${file.name} (${allCustomers.length.toLocaleString()} Leads)`;
+        statusEl.textContent = `Loaded & Saved to SQL DB: ${file.name} (${totalUploadedCount.toLocaleString()} Leads)`;
       }
       applyCallingBudget();
     } catch (err) {
@@ -127,8 +129,9 @@ if (csvInput) {
 function applyCallingBudget() {
   const totalPoolDisplay = document.getElementById("totalPoolDisplay");
   const callBudgetInput = document.getElementById("callBudgetInput");
+  const fullPoolSize = totalUploadedCount || allCustomers.length;
 
-  if (totalPoolDisplay) totalPoolDisplay.value = allCustomers.length;
+  if (totalPoolDisplay) totalPoolDisplay.value = fullPoolSize;
 
   let budget = parseInt(callBudgetInput ? callBudgetInput.value : "1000", 10);
   if (isNaN(budget) || budget < 1) budget = 1000;
@@ -146,8 +149,8 @@ function applyCallingBudget() {
   const kpiExpectedSubs = document.getElementById("kpiExpectedSubs");
 
   if (kpiSelectedCalls) kpiSelectedCalls.textContent = budgetLeads.length.toLocaleString();
-  if (kpiCoverageText && allCustomers.length > 0) {
-    const pct = ((budgetLeads.length / allCustomers.length) * 100).toFixed(1);
+  if (kpiCoverageText && fullPoolSize > 0) {
+    const pct = ((budgetLeads.length / fullPoolSize) * 100).toFixed(1);
     kpiCoverageText.textContent = `Top ${pct}% of total pool`;
   }
 
@@ -374,6 +377,7 @@ function renderStrategyComparison(callVolume) {
   const compCallCount = document.getElementById("compCallCount");
   if (compCallCount) compCallCount.textContent = callVolume.toLocaleString();
 
+  const fullPoolSize = totalUploadedCount || allCustomers.length;
   const baseRate = 0.117;
   const randomSubs = Math.round(callVolume * baseRate);
   const ruleSubs = Math.round(callVolume * (baseRate * 1.95));
@@ -392,7 +396,7 @@ function renderStrategyComparison(callVolume) {
         <td><strong>Random Calling (Baseline)</strong></td>
         <td>Unfiltered cold outreach</td>
         <td>11.7%</td>
-        <td>${((callVolume / Math.max(allCustomers.length, 1)) * 100).toFixed(1)}%</td>
+        <td>${((callVolume / Math.max(fullPoolSize, 1)) * 100).toFixed(1)}%</td>
         <td>${randomRate}%</td>
         <td><strong>${randomSubs.toLocaleString()}</strong></td>
       </tr>
@@ -465,8 +469,9 @@ async function loadFromMySQLOnStartup() {
         rank: c.rank || idx + 1,
         probability: getProb(c)
       }));
+      totalUploadedCount = data.total_customers || allCustomers.length;
       if (statusEl) {
-        statusEl.textContent = `Loaded from MySQL DB: ${allCustomers.length.toLocaleString()} Stored Leads`;
+        statusEl.textContent = `Loaded from SQL DB: ${totalUploadedCount.toLocaleString()} Stored Leads`;
       }
       applyCallingBudget();
       return;
@@ -475,6 +480,7 @@ async function loadFromMySQLOnStartup() {
     console.log("MySQL API not reachable yet, loading demo pool.");
   }
   allCustomers = generateInitialDemoPool(5000);
+  totalUploadedCount = allCustomers.length;
   applyCallingBudget();
 }
 
